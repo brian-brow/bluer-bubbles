@@ -25,9 +25,19 @@ let package = Package(
             dependencies: [
                 .product(name: "Hummingbird", package: "hummingbird")
             ],
+            exclude: [
+                "Info.plist"
+            ],
             linkerSettings: [
                 .linkedLibrary("sqlite3"),
-                .linkedFramework("Security")
+                .linkedFramework("Security"),
+                .linkedFramework("Contacts"),
+                .unsafeFlags([
+                    "-Xlinker", "-sectcreate",
+                    "-Xlinker", "__TEXT",
+                    "-Xlinker", "__info_plist",
+                    "-Xlinker", "Sources/BluerBubblesMac/Info.plist"
+                ])
             ]
         )
     ]

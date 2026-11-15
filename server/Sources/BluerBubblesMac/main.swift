@@ -2,6 +2,7 @@ import Foundation
 import Hummingbird
 
 let database = MacDatabase()
+let contactsReader = ContactsReader()
 let sender = AppleScriptSender()
 let auth = try APIKeyAuth()
 let router = Router()
@@ -14,7 +15,7 @@ router.get("contacts") { request, _ in
     try auth.requireKey(from: request)
 
     do {
-        return try database.contacts()
+        return try await contactsReader.load().contacts
     } catch {
         FileHandle.standardError.write(Data("contacts failed: \(error)\n".utf8))
         throw error
@@ -25,7 +26,7 @@ router.get("contacts/identifiers") { request, _ in
     try auth.requireKey(from: request)
 
     do {
-        return try database.contactIdentifiers()
+        return try await contactsReader.load().identifiers
     } catch {
         FileHandle.standardError.write(
             Data("contact identifiers failed: \(error)\n".utf8)

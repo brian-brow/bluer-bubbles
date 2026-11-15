@@ -68,98 +68,11 @@ enum DatabaseError: Error, LocalizedError {
 
 struct MacDatabase: Sendable {
     private let messagesPath: String
-    private let contactsPath: String
 
     init() {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
 
         messagesPath = "\(home)/Library/Messages/chat.db"
-        contactsPath = "\(home)/Library/Application Support/AddressBook/Sources/" +
-            "A00AB68E-95C9-440F-88D0-576D7C3B6242/AddressBook-v22.abcddb"
-    }
-
-    func contacts() throws -> [MacContact] {
-        let database = try open(path: contactsPath)
-        defer { sqlite3_close(database) }
-
-        let sql = """
-            SELECT
-                Z_PK AS id,
-                ZFIRSTNAME AS first_name,
-                ZLASTNAME AS last_name,
-                ZORGANIZATION AS organization
-            FROM ZABCDRECORD;
-            """
-
-        var statement: OpaquePointer?
-        let prepareResult = sql.withCString {
-            sqlite3_prepare_v2(database, $0, -1, &statement, nil)
-        }
-
-        guard prepareResult == SQLITE_OK, let statement else {
-            throw DatabaseError.query(message(for: database))
-        }
-        defer { sqlite3_finalize(statement) }
-
-        var contacts: [MacContact] = []
-
-        while sqlite3_step(statement) == SQLITE_ROW {
-            contacts.append(
-                MacContact(
-                    id: sqlite3_column_int64(statement, 0),
-                    firstName: text(from: statement, column: 1),
-                    lastName: text(from: statement, column: 2),
-                    organization: text(from: statement, column: 3)
-                )
-            )
-        }
-
-        return contacts
-    }
-
-    func contactIdentifiers() throws -> [MacContactIdentifier] {
-        let database = try open(path: contactsPath)
-        defer { sqlite3_close(database) }
-
-        let sql = """
-            SELECT
-                ZOWNER AS contact_id,
-                ZFULLNUMBER AS value,
-                'phone' AS type
-            FROM ZABCDPHONENUMBER
-
-            UNION ALL
-
-            SELECT
-                ZOWNER AS contact_id,
-                ZADDRESS AS value,
-                'email' AS type
-            FROM ZABCDEMAILADDRESS;
-            """
-
-        var statement: OpaquePointer?
-        let prepareResult = sql.withCString {
-            sqlite3_prepare_v2(database, $0, -1, &statement, nil)
-        }
-
-        guard prepareResult == SQLITE_OK, let statement else {
-            throw DatabaseError.query(message(for: database))
-        }
-        defer { sqlite3_finalize(statement) }
-
-        var identifiers: [MacContactIdentifier] = []
-
-        while sqlite3_step(statement) == SQLITE_ROW {
-            identifiers.append(
-                MacContactIdentifier(
-                    contactId: sqlite3_column_int64(statement, 0),
-                    value: text(from: statement, column: 1) ?? "",
-                    identifierType: text(from: statement, column: 2) ?? ""
-                )
-            )
-        }
-
-        return identifiers
     }
 
     func messages(after rowId: Int64) throws -> [MacMessage] {
