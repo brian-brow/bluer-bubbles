@@ -1,30 +1,34 @@
-# Secrets — critical, never commit these
+# Message data
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+chat.db*
+
+
+# Secrets
 .env
 .env.*
 !.env.example
+config.json
+!config.example.json
+mise.local.toml
 
-# Python
-__pycache__/
-*.pyc
-venv/
-.venv/
-*.egg-info/
+# Client
+client/node_modules/
+client/dist/
+client/src-tauri/target/
+client/src-tauri/gen/schemas/
+*.tsbuildinfo
 
-# SQLite databases — contains real personal message data
-hub/data/*.db
-hub/data/*.db-shm
-hub/data/*.db-wal
+# Server
+server/.build/
+server/.swiftpm/
 
-# Node / Tauri frontend
-gui/node_modules/
-gui/dist/
-gui/src-tauri/target/
-gui/src-tauri/gen/
-
-# OS noise
+# OS and editors
 .DS_Store
 Thumbs.db
-
-# Editor
 .vscode/
 .idea/
+*.swp
+*.log

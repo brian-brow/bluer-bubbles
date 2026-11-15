@@ -106,8 +106,10 @@ impl Database {
                         ON DELETE CASCADE
                 );
 
-                CREATE INDEX IF NOT EXISTS idx_messages_identifier
-                    ON messages (identifier);
+                DROP INDEX IF EXISTS idx_messages_identifier;
+
+                CREATE INDEX IF NOT EXISTS idx_messages_identifier_date
+                    ON messages (identifier, date, id);
                 ",
             )
             .map_err(|error| error.to_string())?;
@@ -253,7 +255,7 @@ pub fn list_latest_messages(
                     messages.*,
                     ROW_NUMBER() OVER (
                         PARTITION BY identifier
-                        ORDER BY id DESC
+                        ORDER BY date DESC, id DESC
                     ) AS row_number
                 FROM messages
             )
@@ -277,8 +279,12 @@ pub fn list_latest_messages(
             LEFT JOIN contacts
                 ON contact_identifiers.contact_id = contacts.id
             WHERE latest.row_number = 1
-                AND (?1 IS NULL OR latest.id < ?1)
-            ORDER BY latest.id DESC
+                AND (
+                    ?1 IS NULL
+                    OR (latest.date, latest.id)
+                        < ((SELECT date FROM messages WHERE id = ?1), ?1)
+                )
+            ORDER BY latest.date DESC, latest.id DESC
             LIMIT ?2
             ",
         )
@@ -343,8 +349,12 @@ pub fn list_messages(
             LEFT JOIN contacts
                 ON contact_identifiers.contact_id = contacts.id
             WHERE messages.identifier = ?1
-                AND (?2 IS NULL OR messages.id < ?2)
-            ORDER BY messages.id DESC
+                AND (
+                    ?2 IS NULL
+                    OR (messages.date, messages.id)
+                        < ((SELECT date FROM messages WHERE id = ?2), ?2)
+                )
+            ORDER BY messages.date DESC, messages.id DESC
             LIMIT ?3
             ",
         )

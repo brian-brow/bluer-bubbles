@@ -1,10 +1,12 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import Fuse from "fuse.js";
 import "./App.css";
 
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import { BaseDirectory } from "@tauri-apps/api/path";
 import { invoke } from "@tauri-apps/api/core";
+import { Message, compareMessages } from "./lib/messages.ts";
+import { usePaginatedMessages } from "./hooks/usePaginatedMessages.ts";
 
 async function loadTheme() {
   try {
@@ -25,22 +27,6 @@ async function loadTheme() {
 
 loadTheme()
 
-interface Message {
-  id: number;
-  guid: string;
-  identifier: string;
-  service: string;
-  text: string;
-  date: number;
-  is_from_me: number;
-  is_system_message: number;
-  group_title: string;
-  has_attachments: number;
-  first_name: string;
-  last_name: string;
-  organization: string;
-}
-
 function getInitials(firstName: string, lastName: string): string {
   const first = firstName?.trim()?.[0] ?? "";
   const last = lastName?.trim()?.[0] ?? "";
@@ -57,26 +43,16 @@ function getDisplayName(msg: Message): string {
   return msg.identifier;
 }
 
-function mergeMessages(existing: Message[], incoming: Message[]): Message[] {
-  const messages = new Map(existing.map((message) => [message.id, message]));
+function listLatestMessages(beforeId: number | null) {
+  return invoke<Message[]>("list_latest_messages", { beforeId, limit: 30});
+}
 
-  for (const message of incoming) {
-    messages.set(message.id, message);
-  }
-
-  return Array.from(messages.values());
+function listMessages(identifier: string, beforeId: number | null) {
+  return invoke<Message[]>("list_messages", { identifier, beforeId, limit: 30 });
 }
 
 function App() {
-  const [allMessages, setAllMessages] = useState<Message[]>([]);
-  const [displayedMessages, setDisplayedMessages] = useState<Message[]>([]);
-
   const [selectedIdentifier, setSelectedIdentifier] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadingContacts, setLoadingContacts] = useState(false);
-  const [hasOlderContacts, setHasOlderContacts] = useState(true);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-  const [hasOlderMessages, setHasOlderMessages] = useState(true);
   const [draftText, setDraftText] = useState("");
   const [searchText, setSearchText] = useState("");
 
@@ -88,97 +64,32 @@ function App() {
     inputRef.current?.focus();
   }, [selectedIdentifier]);
 
-  useEffect(() => {
-    invoke<Message[]>("list_latest_messages", {
-      beforeId: null,
-      limit: 30,
-    })
-      .then((data) => {
-        setAllMessages(data);
-        setHasOlderContacts(data.length === 30);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error("Failed to fetch messages:", err);
-        setLoading(false);
-      });
-  }, []);
+  const sidebar = usePaginatedMessages(listLatestMessages, "sidebar");
+  const convo = usePaginatedMessages(
+    (beforeId) => listMessages(selectedIdentifier!, beforeId),
+    selectedIdentifier,
+  );
 
-  function loadOlderContacts() {
-    if (loadingContacts || !hasOlderContacts) return;
-
-    const oldestId = allMessages.reduce(
-      (oldest, message) => Math.min(oldest, message.id),
-      Number.MAX_SAFE_INTEGER,
-    );
-    setLoadingContacts(true);
-
-    invoke<Message[]>("list_latest_messages", {
-      beforeId: oldestId === Number.MAX_SAFE_INTEGER ? null : oldestId,
-      limit: 30,
-    })
-      .then((data) => {
-        setAllMessages((current) => mergeMessages(current, data));
-        setHasOlderContacts(data.length === 30);
-      })
-      .catch((err) => console.error("Failed to load older contacts:", err))
-      .finally(() => setLoadingContacts(false));
-  }
-
-  async function loadAllContacts() {
-    if (loadingContacts || !hasOlderContacts) return;
-
-    setLoadingContacts(true);
-    let loaded = allMessages;
-    let beforeId = loaded.reduce(
-      (oldest, message) => Math.min(oldest, message.id),
-      Number.MAX_SAFE_INTEGER,
-    );
-
-    try {
-      while (true) {
-        const data = await invoke<Message[]>("list_latest_messages", {
-          beforeId: beforeId === Number.MAX_SAFE_INTEGER ? null : beforeId,
-          limit: 30,
-        });
-        loaded = mergeMessages(loaded, data);
-
-        if (data.length < 30) {
-          setHasOlderContacts(false);
-          break;
-        }
-
-        beforeId = data[data.length - 1].id;
-      }
-
-      setAllMessages(loaded);
-    } catch (err) {
-      console.error("Failed to load all contacts:", err);
-    } finally {
-      setLoadingContacts(false);
-    }
-  }
-
-  // Build the contact list: unique phone -> { firstName, lastName, highestId, lastText }
-  // sorted by highestId descending, most recently active first
+  // Build the contact list: unique phone -> { firstName, lastName, latest, lastText }
+  // sorted by latest message descending, most recently active first
   const contactMap = new Map<
     string,
-    { firstName: string; lastName: string; displayName: string; highestId: number; lastText: string }
+    { firstName: string; lastName: string; displayName: string; latest: Message; lastText: string }
   >();
-  for (const m of allMessages) {
+  for (const m of sidebar.messages) {
     const existing = contactMap.get(m.identifier);
-    if (!existing || m.id > existing.highestId) {
+    if (!existing || compareMessages(m, existing.latest) > 0) {
       contactMap.set(m.identifier, {
         firstName: m.first_name,
         lastName: m.last_name,
         displayName: getDisplayName(m),
-        highestId: m.id,
+        latest: m,
         lastText: m.text,
       });
     }
   }
   const contacts = Array.from(contactMap.entries()).sort(
-    (a, b) => b[1].highestId - a[1].highestId
+    (a, b) => compareMessages(b[1].latest, a[1].latest)
   );
 
   const contactEntries = contacts.map(([identifier, info]) => ({
@@ -195,70 +106,33 @@ function App() {
     ? fuse.search(searchText).map((result) => [result.item.identifier, result.item] as const)
     : contacts;
 
-  function fetchContactMessages(
-    identifier: string,
-    beforeId: number | null = null,
-    replace = false,
-  ) {
-    invoke<Message[]>("list_messages", {
-      identifier: identifier,
-      beforeId,
-      limit: 30,
-    })
-      .then((data) => {
-        setDisplayedMessages((current) =>
-          replace ? data : mergeMessages(current, data),
-        );
+  const scrollToBottomPending = useRef(false);
+  const heightBeforeOlder = useRef<number | null>(null);
 
-        if (replace) {
-          setHasOlderMessages(data.length === 30);
-          requestAnimationFrame(() => {
-            const element = conversationScrollRef.current;
-            if (element) element.scrollTop = element.scrollHeight;
-          });
-        }
-      })
-      .catch((err) => console.error("Failed to fetch contact messages:", err));
-  }
+  useLayoutEffect(() => {
+    const element = conversationScrollRef.current;
+    if (!element || convo.messages.length === 0) return;
+
+    if (scrollToBottomPending.current) {
+      scrollToBottomPending.current = false;
+      element.scrollTop = element.scrollHeight;
+    } else if (heightBeforeOlder.current !== null) {
+      element.scrollTop += element.scrollHeight - heightBeforeOlder.current;
+      heightBeforeOlder.current = null;
+    }
+  }, [convo.messages]);
 
   function loadOlderMessages() {
-    if (!selectedIdentifier || loadingOlder || !hasOlderMessages) return;
-
-    const oldestId = displayedMessages.reduce(
-      (oldest, message) => Math.min(oldest, message.id),
-      Number.MAX_SAFE_INTEGER,
-    );
-
-    if (oldestId === Number.MAX_SAFE_INTEGER) return;
-
-    const element = conversationScrollRef.current;
-    const previousHeight = element?.scrollHeight ?? 0;
-    setLoadingOlder(true);
-
-    invoke<Message[]>("list_messages", {
-      identifier: selectedIdentifier,
-      beforeId: oldestId,
-      limit: 30,
-    })
-      .then((data) => {
-        setDisplayedMessages((current) => mergeMessages(data, current));
-        setHasOlderMessages(data.length === 30);
-
-        requestAnimationFrame(() => {
-          if (element) {
-            element.scrollTop += element.scrollHeight - previousHeight;
-          }
-        });
-      })
-      .catch((err) => console.error("Failed to load older messages:", err))
-      .finally(() => setLoadingOlder(false));
+    if (convo.loadingOlder || !convo.hasMore) return;
+    heightBeforeOlder.current = conversationScrollRef.current?.scrollHeight ?? null;
+    convo.loadOlder();
   }
 
   function selectContact(identifier: string) {
+    if (identifier === selectedIdentifier) return;
+    scrollToBottomPending.current = true;
+    heightBeforeOlder.current = null;
     setSelectedIdentifier(identifier);
-    setDisplayedMessages([]);
-    setHasOlderMessages(true);
-    fetchContactMessages(identifier, null, true);
   }
 
   function sendMessage(message: string) {
@@ -276,20 +150,15 @@ function App() {
   useEffect(() => {
     if (!selectedIdentifier) return;
     const interval = setInterval(() => {
-      fetchContactMessages(selectedIdentifier);
+      convo.refresh();
     }, 3000);
     return () => clearInterval(interval);
   }, [selectedIdentifier]);
 
   // Poll the full message list every 5s to keep the sidebar (previews/ordering) fresh
   useEffect(() => {
-      const interval = setInterval(() => {
-        invoke<Message[]>("list_latest_messages", {
-        beforeId: null,
-        limit: 30,
-        })
-        .then((data: Message[]) => setAllMessages((current) => mergeMessages(current, data)))
-        .catch((err) => console.error("Failed to refresh sidebar:", err));
+    const interval = setInterval(() => {
+      sidebar.refresh();
     }, 5000);
     return () => clearInterval(interval);
   }, []);
@@ -304,8 +173,8 @@ function App() {
         backgroundColor: "var(--background)",
       }}
     >
-       <div
-         className="w-[300px] shrink-0 overflow-hidden flex flex-col"
+      <div
+        className="w-[300px] shrink-0 overflow-hidden flex flex-col"
         style={{
           borderRight: "1px solid var(--outline-variant)",
           backgroundColor: "var(--surface-container)",
@@ -338,10 +207,10 @@ function App() {
             ref={inputRef}
             type="text"
             value={searchText}
-             onChange={(e) => {
-               setSearchText(e.target.value);
-               if (e.target.value.trim()) void loadAllContacts();
-             }}
+            onChange={(e) => {
+              setSearchText(e.target.value);
+              if (e.target.value.trim()) void sidebar.loadAll();
+            }}
             placeholder="Search"
             className="flex-1 bg-transparent outline-none"
             style={{ fontSize: "15px", fontWeight: 400, color: "var(--text)" }}
@@ -363,17 +232,17 @@ function App() {
           onScroll={(event) => {
             const element = event.currentTarget;
             if (element.scrollHeight - element.clientHeight - element.scrollTop <= 40) {
-              loadOlderContacts();
+              sidebar.loadOlder();
             }
           }}
           className="flex-1 overflow-y-auto"
         >
-          {loading && (
+          {sidebar.messages.length === 0 && (
             <li className="px-5 py-3" style={{ fontSize: "13px", color: "var(--text-muted)" }}>
               Loading…
             </li>
           )}
-          {loadingContacts && !loading && (
+          {sidebar.loadingOlder && (
             <li className="px-5 py-3" style={{ fontSize: "13px", color: "var(--text-muted)" }}>
               Loading contacts…
             </li>
@@ -445,38 +314,39 @@ function App() {
                   loadOlderMessages();
                 }
               }}
-              className="flex-1 overflow-y-auto px-6 py-6 flex flex-col justify-end gap-2"
+              className="flex-1 overflow-y-auto px-6 py-6 flex flex-col"
             >
-              {loadingOlder && (
-                <div className="text-center" style={{ color: "var(--text-muted)" }}>
-                  Loading older messages…
-                </div>
-              )}
-              {[...displayedMessages]
-                .sort((a, b) => a.id - b.id)
-                .map((msg) => {
-                  const fromMe = !!msg.is_from_me;
-                  return (
-                    <div
-                      key={msg.id}
-                      className={`flex ${fromMe ? "justify-end" : "justify-start"}`}
-                    >
+              <div className="mt-auto flex flex-col gap-2">
+                {convo.loadingOlder && (
+                  <div className="text-center" style={{ color: "var(--text-muted)" }}>
+                    Loading older messages…
+                  </div>
+                )}
+                {convo.messages
+                  .map((msg) => {
+                    const fromMe = !!msg.is_from_me;
+                    return (
                       <div
-                        className="max-w-[60%] px-4 py-2"
-                        style={{
-                          backgroundColor: fromMe ? "var(--primary)" : "var(--surface-bright)",
-                          color: fromMe ? "var(--on-primary)" : "var(--text)",
-                          borderRadius: "18px",
-                          fontSize: "15px",
-                          fontWeight: 400,
-                          lineHeight: 1.35,
-                        }}
+                        key={msg.id}
+                        className={`flex ${fromMe ? "justify-end" : "justify-start"}`}
                       >
-                        {msg.text}
+                        <div
+                          className="max-w-[60%] px-4 py-2"
+                          style={{
+                            backgroundColor: fromMe ? "var(--primary)" : "var(--surface-bright)",
+                            color: fromMe ? "var(--on-primary)" : "var(--text)",
+                            borderRadius: "18px",
+                            fontSize: "15px",
+                            fontWeight: 400,
+                            lineHeight: 1.35,
+                          }}
+                        >
+                          {msg.text}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+              </div>
             </div>
 
             <div
