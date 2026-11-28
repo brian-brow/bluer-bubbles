@@ -18,9 +18,14 @@ async fn main() {
         .map(PathBuf::from)
         .unwrap_or_else(|_| default_db_path().unwrap());
 
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")
+    let bind_addr = std::env::var("BIND_ADDR")
+        .unwrap_or_else(|_| "127.0.0.1:3000".to_string());
+    println!("listening on {bind_addr}");
+
+    let listener = tokio::net::TcpListener::bind(&bind_addr)
         .await
         .unwrap();
+
     axum::serve(listener, routes::router(AppState { db_path }))
         .await
         .unwrap();
