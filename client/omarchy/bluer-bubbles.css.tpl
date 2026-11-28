@@ -1,0 +1,34 @@
+:root {
+  --background: {{ background }};
+  --foreground: {{ foreground }};
+  --card: {{ mix background foreground 4% }};
+  --card-foreground: {{ foreground }};
+  --popover: {{ mix background foreground 6% }};
+  --popover-foreground: {{ foreground }};
+  --primary: {{ accent }};
+  --primary-foreground: {{ background }};
+  --secondary: {{ mix background foreground 10% }};
+  --secondary-foreground: {{ foreground }};
+  --muted: {{ mix background foreground 8% }};
+  --muted-foreground: {{ mix foreground background 40% }};
+  --accent: {{ mix background foreground 12% }};
+  --accent-foreground: {{ foreground }};
+  --destructive: {{ red }};
+  --border: {{ mix background foreground 14% }};
+  --input: {{ mix background foreground 14% }};
+  --ring: {{ accent }};
+  --sidebar: {{ mix background foreground 4% }};
+  --sidebar-foreground: {{ foreground }};
+  --sidebar-accent: {{ mix background foreground 10% }};
+  --sidebar-border: {{ mix background foreground 12% }};
+  --message-imessage: {{ blue }};
+  --message-imessage-foreground: {{ background }};
+  --message-sms: {{ green }};
+  --message-sms-foreground: {{ background }};
+  --message-rcs: {{ cyan }};
+  --message-rcs-foreground: {{ background }};
+  --message-incoming: {{ mix background foreground 14% }};
+  --message-incoming-foreground: {{ foreground }};
+  --selection-background: {{ mix background accent 40% }};
+  --selection-foreground: {{ foreground }};
+}

@@ -1,19 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+BIND_ADDR="${BIND_ADDR:?set BIND_ADDR in mise.local.toml}"
+
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_DIR="$HOME/Library/Application Support/bluer-bubbles"
-BINARY_PATH="$INSTALL_DIR/bluer-bubbles-mac"
-PLIST_PATH="$HOME/Library/LaunchAgents/com.bluer-bubbles.mac.plist"
-LABEL="com.bluer-bubbles.mac"
+BINARY_PATH="$INSTALL_DIR/bluer-bubbles-server"
+PLIST_PATH="$HOME/Library/LaunchAgents/com.bluer-bubbles.server.plist"
+LOG_DIR="$HOME/Library/Logs"
+LABEL="com.bluer-bubbles.server"
 
 cd "$ROOT_DIR"
 
-swift build -c release
-BIN_DIR="$(swift build -c release --show-bin-path)"
-mkdir -p "$INSTALL_DIR" "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
+cargo build --release
+mkdir -p "$INSTALL_DIR" "$HOME/Library/LaunchAgents" "$LOG_DIR"
 
 launchctl bootout "gui/$(id -u)" "$PLIST_PATH" 2>/dev/null || true
+
+cp "target/release/bluer-bubbles-server" "$BINARY_PATH"
+chmod 755 "$BINARY_PATH"
+codesign --force --sign - "$BINARY_PATH"
 
 cat > "$PLIST_PATH" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -27,6 +33,11 @@ cat > "$PLIST_PATH" <<PLIST
     <array>
         <string>$BINARY_PATH</string>
     </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>BIND_ADDR</key>
+        <string>$BIND_ADDR</string>
+    </dict>
     <key>WorkingDirectory</key>
     <string>$INSTALL_DIR</string>
     <key>RunAtLoad</key>
@@ -36,16 +47,14 @@ cat > "$PLIST_PATH" <<PLIST
     <key>ProcessType</key>
     <string>Interactive</string>
     <key>StandardOutPath</key>
-    <string>$HOME/Library/Logs/bluer-bubbles-mac.log</string>
+    <string>$LOG_DIR/bluer-bubbles-server.log</string>
     <key>StandardErrorPath</key>
-    <string>$HOME/Library/Logs/bluer-bubbles-mac.error.log</string>
+    <string>$LOG_DIR/bluer-bubbles-server.error.log</string>
 </dict>
 </plist>
 PLIST
 
-cp "$BIN_DIR/bluer-bubbles-mac" "$BINARY_PATH"
-chmod 755 "$BINARY_PATH"
-
 launchctl bootstrap "gui/$(id -u)" "$PLIST_PATH"
 
-echo "Installed and started $LABEL"
+echo "Installed and started $LABEL on $BIND_ADDR"
+echo "Grant Full Disk Access to: $BINARY_PATH"

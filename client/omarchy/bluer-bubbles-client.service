@@ -1,0 +1,11 @@
+[Unit]
+Description=Bluer Bubbles web client
+
+[Service]
+WorkingDirectory=%h/Projects/bluer-bubbles/client
+ExecStart=/usr/bin/mise exec -- bun run dev
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

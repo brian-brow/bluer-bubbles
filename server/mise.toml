@@ -1,11 +1,2 @@
-[tasks.build]
-run = "swift build"
-
-[tasks.run]
-run = "swift run"
-
-[tasks.install]
-run = "./install.sh"
-
-[tasks.check]
-depends = ["build"]
+[tools]
+rust = "1.99.1"

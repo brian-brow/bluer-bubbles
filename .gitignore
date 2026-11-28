@@ -17,15 +17,11 @@ mise.local.toml
 # Client
 client/node_modules/
 client/dist/
-client/src-tauri/target/
-client/src-tauri/gen/schemas/
 *.tsbuildinfo
 
 # Server
-server/.build/
-server/.swiftpm/
-server-rs/target/
-server-rs/dev/
+server/target/
+server/dev/
 
 # OS and editors
 .DS_Store
@@ -34,3 +30,6 @@ Thumbs.db
 .idea/
 *.swp
 *.log
+
+# Local theme symlink
+client/public/colors.css
