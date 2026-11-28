@@ -8,11 +8,15 @@ export function useChats(search: string, contacts: Contacts) {
   const [chats, setChats] = useState<Chat[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  function reload() {
     getChats()
       .then(setChats)
       .catch((err) => console.error("Failed to load chats:", err))
       .finally(() => setLoading(false));
+  }
+
+  useEffect(() => {
+    reload();
   }, []);
 
   const filtered =
@@ -25,5 +29,5 @@ export function useChats(search: string, contacts: Contacts) {
           .map((r) => r.item.chat)
       : chats;
 
-  return { chats: filtered, loading };
+  return { chats: filtered, loading, reload };
 }

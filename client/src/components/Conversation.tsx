@@ -7,6 +7,7 @@ import { Chat, Contacts, Message } from "../lib/schema";
 import { Avatar } from "./Avatar";
 import { Composer } from "./Composer";
 import { MessageBubble } from "./MessageBubble";
+import { useEvents } from "../hooks/useEvents";
 
 const GROUP_WINDOW_MS = 6 * 60 * 1000;
 
@@ -56,6 +57,7 @@ export function Conversation({ chat, contacts }: ConversationProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const heightBeforeOlder = useRef<number | null>(null);
+  const nearBottom = useRef(true);
   const isGroup = chat.participants.length > 1;
   const title = chatTitle(chat, contacts);
   const subtitle = isGroup
@@ -64,16 +66,20 @@ export function Conversation({ chat, contacts }: ConversationProps) {
       ? chat.participants[0]
       : null;
 
+  useEvents((ids) => {
+    if (ids === null || ids.includes(chat.id)) refresh();
+  });
+
   useLayoutEffect(() => {
     const element = scrollRef.current;
     if (!element || messages.length === 0) return;
 
-    if (stickToBottom.current) {
-      stickToBottom.current = false;
-      element.scrollTop = element.scrollHeight;
-    } else if (heightBeforeOlder.current !== null) {
+    if (heightBeforeOlder.current !== null) {
       element.scrollTop += element.scrollHeight - heightBeforeOlder.current;
       heightBeforeOlder.current = null;
+    } else if (stickToBottom.current || nearBottom.current) {
+      stickToBottom.current = false;
+      element.scrollTop = element.scrollHeight;
     }
   }, [messages]);
 
@@ -88,6 +94,8 @@ export function Conversation({ chat, contacts }: ConversationProps) {
   }
 
   function onScroll(element: HTMLDivElement) {
+    nearBottom.current =
+      element.scrollHeight - element.scrollTop - element.clientHeight < 80;
     if (element.scrollTop > 40 || !hasMore || loading) return;
     heightBeforeOlder.current = element.scrollHeight;
     loadOlder();
@@ -120,7 +128,9 @@ export function Conversation({ chat, contacts }: ConversationProps) {
           {loading && (
             <div className="flex items-center justify-center gap-2 py-4 text-app-supporting text-muted-foreground">
               <Loader2 className="size-4 animate-spin" />
-              {messages.length === 0 ? "Loading messages" : "Loading older messages"}
+              {messages.length === 0
+                ? "Loading messages"
+                : "Loading older messages"}
             </div>
           )}
           {!loading && messages.length === 0 && (
@@ -128,7 +138,9 @@ export function Conversation({ chat, contacts }: ConversationProps) {
               <div className="flex size-11 items-center justify-center rounded-full bg-secondary text-muted-foreground">
                 <MessageCircle className="size-5" />
               </div>
-              <p className="text-app-supporting text-muted-foreground">No messages yet</p>
+              <p className="text-app-supporting text-muted-foreground">
+                No messages yet
+              </p>
             </div>
           )}
           {groupByDay(messages).map((day) => (
@@ -156,7 +168,13 @@ export function Conversation({ chat, contacts }: ConversationProps) {
                       message={message}
                       contacts={contacts}
                       showSender={incomingInGroup && startsGroup}
-                      avatar={incomingInGroup ? (startsGroup ? "show" : "space") : "none"}
+                      avatar={
+                        incomingInGroup
+                          ? startsGroup
+                            ? "show"
+                            : "space"
+                          : "none"
+                      }
                       timestamp={endsGroup ? messageTime(message.date) : null}
                     />
                   </div>

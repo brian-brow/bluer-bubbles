@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const ChatsChanged = z.object({ chatIds: z.array(z.number()) });
+
 export const Contacts = z.record(z.string(), z.string());
 
 export type Contacts = z.infer<typeof Contacts>;

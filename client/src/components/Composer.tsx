@@ -72,7 +72,8 @@ export function Composer({ onSend, service }: ComposerProps) {
           className={cn(
             "mb-0.5 flex size-8 shrink-0 items-center justify-center rounded-full transition-[background-color,color,transform] active:scale-95",
             hasText
-              ? (SEND_STYLES[service ?? ""] ?? "bg-message-imessage text-message-imessage-foreground")
+              ? (SEND_STYLES[service ?? ""] ??
+                  "bg-message-imessage text-message-imessage-foreground")
               : "text-muted-foreground",
           )}
         >

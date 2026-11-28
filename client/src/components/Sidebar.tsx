@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useChats } from "../hooks/useChats";
 import { Chat, Contacts } from "../lib/schema";
 import { ChatRow } from "./ChatRow";
+import { useEvents } from "../hooks/useEvents";
 
 type SidebarProps = {
   selectedChatId: number | null;
@@ -12,7 +13,8 @@ type SidebarProps = {
 
 export function Sidebar({ selectedChatId, onSelect, contacts }: SidebarProps) {
   const [search, setSearch] = useState("");
-  const { chats, loading } = useChats(search, contacts);
+  const { chats, loading, reload } = useChats(search, contacts);
+  useEvents(() => reload());
   const hasSearch = search.trim() !== "";
 
   return (

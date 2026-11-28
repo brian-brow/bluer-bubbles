@@ -48,7 +48,10 @@ type ReactionGroup = {
   names: string[];
 };
 
-function groupReactions(reactions: Reaction[], contacts: Contacts): ReactionGroup[] {
+function groupReactions(
+  reactions: Reaction[],
+  contacts: Contacts,
+): ReactionGroup[] {
   const groups = new Map<string, ReactionGroup>();
 
   for (const reaction of reactions) {
@@ -62,7 +65,12 @@ function groupReactions(reactions: Reaction[], contacts: Contacts): ReactionGrou
         ? contactName(contacts, reaction.sender)
         : "Someone";
 
-    const group = groups.get(glyph) ?? { glyph, count: 0, mine: false, names: [] };
+    const group = groups.get(glyph) ?? {
+      glyph,
+      count: 0,
+      mine: false,
+      names: [],
+    };
     group.count += 1;
     group.mine ||= reaction.isFromMe;
     group.names.push(name);
@@ -88,10 +96,17 @@ export function MessageBubble({
   const fromMe = message.isFromMe;
   const text = bodyText(message);
   const reactions = groupReactions(message.reactions, contacts);
-  const senderName = message.sender ? contactName(contacts, message.sender) : null;
+  const senderName = message.sender
+    ? contactName(contacts, message.sender)
+    : null;
 
   return (
-    <div className={cn("flex w-full gap-2", fromMe ? "justify-end" : "justify-start")}>
+    <div
+      className={cn(
+        "flex w-full gap-2",
+        fromMe ? "justify-end" : "justify-start",
+      )}
+    >
       {avatar !== "none" &&
         (avatar === "show" && senderName ? (
           <div className={cn(showSender && senderName && "pt-5")}>
@@ -101,7 +116,12 @@ export function MessageBubble({
           <div className="w-6 shrink-0" />
         ))}
 
-      <div className={cn("flex max-w-[72%] flex-col gap-1", fromMe ? "items-end" : "items-start")}>
+      <div
+        className={cn(
+          "flex max-w-[72%] flex-col gap-1",
+          fromMe ? "items-end" : "items-start",
+        )}
+      >
         {showSender && !fromMe && senderName && (
           <p className="px-3 text-app-meta font-medium tracking-[0.08em] text-muted-foreground uppercase">
             {senderName}
@@ -114,7 +134,8 @@ export function MessageBubble({
             fromMe
               ? sentStyle(message.service)
               : "bg-message-incoming text-message-incoming-foreground",
-            message.isUnsent && "bg-transparent text-muted-foreground ring-1 ring-border",
+            message.isUnsent &&
+              "bg-transparent text-muted-foreground ring-1 ring-border",
           )}
         >
           {message.isUnsent ? (
@@ -133,7 +154,12 @@ export function MessageBubble({
         </div>
 
         {reactions.length > 0 && (
-          <div className={cn("-mt-2.5 flex flex-wrap gap-1 px-2", fromMe ? "justify-end" : "justify-start")}>
+          <div
+            className={cn(
+              "-mt-2.5 flex flex-wrap gap-1 px-2",
+              fromMe ? "justify-end" : "justify-start",
+            )}
+          >
             {reactions.map((group) => (
               <span
                 key={group.glyph}
@@ -145,8 +171,14 @@ export function MessageBubble({
                     : "border-border/70 bg-background text-muted-foreground",
                 )}
               >
-                <span className="text-[0.8rem] leading-none">{group.glyph}</span>
-                {group.count > 1 && <span className="font-medium tabular-nums">{group.count}</span>}
+                <span className="text-[0.8rem] leading-none">
+                  {group.glyph}
+                </span>
+                {group.count > 1 && (
+                  <span className="font-medium tabular-nums">
+                    {group.count}
+                  </span>
+                )}
               </span>
             ))}
           </div>
@@ -157,7 +189,9 @@ export function MessageBubble({
             {timestamp && <span>{timestamp}</span>}
             {message.isEdited && <span>· Edited</span>}
             {message.error && (
-              <span className="font-medium text-destructive">· Not delivered</span>
+              <span className="font-medium text-destructive">
+                · Not delivered
+              </span>
             )}
           </div>
         )}

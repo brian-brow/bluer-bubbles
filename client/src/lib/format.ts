@@ -38,7 +38,10 @@ export function previewText(text: string | null): string {
 }
 
 export function messageTime(ms: number): string {
-  return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return new Date(ms).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 export function dayLabel(ms: number): string {
