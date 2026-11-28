@@ -1,7 +1,7 @@
 use std::{collections::HashMap, path::Path};
 
 use imessage_database::{
-    error::table::TableError, message_types::variants::{Tapback, TapbackAction, Variant}, rusqlite::{Connection, OptionalExtension, named_params}, tables::{messages::Message as RawMessage, table::{Table, get_connection}},
+    error::table::TableError, message_types::variants::{Tapback, TapbackAction, Variant}, rusqlite::{Connection, OptionalExtension, named_params}, tables::{messages::Message as RawMessage, table::get_connection},
 };
 
 use crate::models::{self, ReactionKind};
