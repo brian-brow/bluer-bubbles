@@ -93,6 +93,24 @@ fn to_model(
     })
 }
 
+pub fn max_rowid(conn: &Connection) -> Result<i64, TableError> {
+    Ok(conn.query_row(include_str!("queries/max_rowid.sql"), [], |row| row.get(0))?)
+}
+
+pub fn changed_chats(conn: &Connection, after: i64) -> Result<Vec<i64>, TableError> {
+    let mut stmt = conn.prepare(include_str!("queries/changed_chats.sql"))?;
+    let changed_rows = stmt
+        .query_map(
+            named_params! {
+                ":after": after,
+            },
+            |row| row.get(0),
+        )?
+        .collect::<Result<Vec<i64>, _>>()?;
+
+    Ok(changed_rows)
+}
+
 pub fn chat_guid(conn: &Connection, chat_id: i64) -> Result<Option<String>, TableError> {
     Ok(conn
         .query_row(

@@ -1,9 +1,10 @@
 use axum::{Router, routing::get};
 
-use crate::{AppState};
+use crate::AppState;
 
 pub mod chats;
 pub mod contacts;
+pub mod events;
 pub mod health;
 
 pub fn router(state: AppState) -> Router {
@@ -15,5 +16,6 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/chats", get(chats::chats))
         .route("/contacts", get(contacts::contacts))
+        .route("/events", get(events::events))
         .with_state(state)
 }
