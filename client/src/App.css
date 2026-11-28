@@ -97,16 +97,6 @@
   --message-incoming-foreground: oklch(0.97 0.003 248);
   --selection-background: #1f4a7a;
   --selection-foreground: #ffffff;
-
-  --text: var(--foreground);
-  --text-muted: var(--muted-foreground);
-  --outline-variant: var(--border);
-  --surface-variant: var(--muted);
-  --surface-bright: var(--message-incoming);
-  --surface-container: var(--sidebar);
-  --on-primary: var(--primary-foreground);
-  --on-secondary: var(--secondary-foreground);
-  --urgent: var(--destructive);
 }
 
 body {

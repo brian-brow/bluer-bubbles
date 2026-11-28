@@ -36,3 +36,26 @@ export function previewText(text: string | null): string {
   if (cleaned) return cleaned;
   return text?.includes(ATTACHMENT_PLACEHOLDER) ? "Attachment" : "";
 }
+
+export function messageTime(ms: number): string {
+  return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+export function dayLabel(ms: number): string {
+  const date = new Date(ms);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+
+  const daysAgo = (today.getTime() - date.getTime()) / 86_400_000;
+  if (daysAgo < 7) return date.toLocaleDateString([], { weekday: "long" });
+
+  return date.toLocaleDateString([], {
+    month: "short",
+    day: "numeric",
+    year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
+  });
+}

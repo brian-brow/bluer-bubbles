@@ -24,7 +24,7 @@ function App() {
         />
       ) : (
         <div className="flex-1 flex items-center justify-center">
-          <div style={{ fontSize: "17px", color: "var(--text-muted)" }}>
+          <div className="text-app-supporting text-muted-foreground">
             Select a conversation
           </div>
         </div>
