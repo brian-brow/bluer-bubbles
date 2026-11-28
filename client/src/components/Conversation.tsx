@@ -2,15 +2,16 @@ import { useLayoutEffect, useRef } from "react";
 import { useMessages } from "../hooks/useMessages";
 import { sendMessage } from "../lib/api";
 import { chatTitle } from "../lib/format";
-import { Chat } from "../lib/schema";
+import { Chat, Contacts } from "../lib/schema";
 import { Composer } from "./Composer";
 import { MessageBubble } from "./MessageBubble";
 
 type ConversationProps = {
   chat: Chat;
+  contacts: Contacts;
 };
 
-export function Conversation({ chat }: ConversationProps) {
+export function Conversation({ chat, contacts }: ConversationProps) {
   const { messages, hasMore, loading, loadOlder, refresh } = useMessages(
     chat.id,
   );
@@ -65,7 +66,7 @@ export function Conversation({ chat }: ConversationProps) {
             color: "var(--text)",
           }}
         >
-          {chatTitle(chat)}
+          {chatTitle(chat, contacts)}
         </div>
       </div>
 
@@ -85,6 +86,7 @@ export function Conversation({ chat }: ConversationProps) {
               key={message.id}
               message={message}
               showSender={isGroup}
+              contacts={contacts}
             />
           ))}
         </div>

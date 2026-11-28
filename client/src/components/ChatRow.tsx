@@ -1,74 +1,54 @@
-import { chatTitle, formatTime, initials } from "../lib/format";
-import { Chat } from "../lib/schema";
+import { chatTitle, formatTime, previewText } from "../lib/format";
+import { Chat, Contacts } from "../lib/schema";
+import { cn } from "../lib/utils";
+import { Avatar } from "./Avatar";
 
 type ChatRowProps = {
   chat: Chat;
   selected: boolean;
   onSelect: (chat: Chat) => void;
+  contacts: Contacts;
 };
 
-export function ChatRow({ chat, selected, onSelect }: ChatRowProps) {
-  const title = chatTitle(chat);
+export function ChatRow({ chat, selected, onSelect, contacts }: ChatRowProps) {
+  const title = chatTitle(chat, contacts);
 
   return (
-    <li
-      onClick={() => onSelect(chat)}
-      className="flex items-center gap-3 px-4 py-2.5 cursor-pointer transition-transform active:scale-[0.98]"
-      style={{
-        backgroundColor: selected ? "var(--surface-bright)" : "transparent",
-      }}
-      onMouseEnter={(e) => {
-        if (!selected)
-          e.currentTarget.style.backgroundColor = "var(--surface-variant)";
-      }}
-      onMouseLeave={(e) => {
-        if (!selected) e.currentTarget.style.backgroundColor = "transparent";
-      }}
-    >
-      <div
-        className="shrink-0 w-11 h-11 rounded-full flex items-center justify-center"
-        style={{
-          backgroundColor: "var(--secondary)",
-          color: "var(--on-secondary)",
-          fontSize: "15px",
-          fontWeight: 600,
-        }}
+    <li>
+      <button
+        type="button"
+        onClick={() => onSelect(chat)}
+        className={cn(
+          "grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-lg px-3 py-3 text-left transition-[background-color,box-shadow]",
+          selected
+            ? "bg-background shadow-sm ring-1 ring-border/70"
+            : "hover:bg-background/60",
+        )}
       >
-        {initials(title)}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <div
-            className="truncate"
-            style={{
-              fontSize: "14px",
-              fontWeight: 600,
-              letterSpacing: "-0.2px",
-              color: "var(--text)",
-            }}
-          >
-            {title}
+        <Avatar title={title} active={selected} />
+
+        <div className="grid min-w-0 gap-0.5">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2">
+            <p className="truncate text-app-sidebar-title font-medium tracking-tight text-foreground">
+              {title}
+            </p>
+            {chat.lastDate !== null && (
+              <span className="shrink-0 text-app-meta text-muted-foreground">
+                {formatTime(chat.lastDate)}
+              </span>
+            )}
           </div>
-          {chat.lastDate !== null && (
-            <div
-              className="shrink-0"
-              style={{ fontSize: "12px", color: "var(--text-muted)" }}
-            >
-              {formatTime(chat.lastDate)}
-            </div>
-          )}
+
+          <p
+            className={cn(
+              "line-clamp-2 break-words text-app-sidebar-preview",
+              selected ? "text-foreground/80" : "text-muted-foreground",
+            )}
+          >
+            {previewText(chat.lastMessage)}
+          </p>
         </div>
-        <div
-          className="truncate"
-          style={{
-            fontSize: "13px",
-            fontWeight: 400,
-            color: "var(--text-muted)",
-          }}
-        >
-          {chat.lastMessage}
-        </div>
-      </div>
+      </button>
     </li>
   );
 }

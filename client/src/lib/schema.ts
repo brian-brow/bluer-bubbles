@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+export const Contacts = z.record(z.string(), z.string());
+
+export type Contacts = z.infer<typeof Contacts>;
+
 export const Reaction = z.object({
   kind: z.enum([
     "loved",
@@ -35,6 +39,7 @@ export const Message = z.object({
   dateEdited: z.number().nullable(),
   isUnsent: z.boolean(),
   replyToGuid: z.string().nullable(),
+  service: z.string().nullable(),
   reactions: z.array(Reaction),
 });
 

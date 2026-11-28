@@ -51,6 +51,7 @@ pub struct Message {
     pub date_edited: Option<i64>,
     pub is_unsent: bool,
     pub reply_to_guid: Option<String>,
+    pub service: Option<String>,
     pub reactions: Vec<Reaction>,
 }
 

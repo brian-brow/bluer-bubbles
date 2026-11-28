@@ -87,6 +87,7 @@ fn to_model(
         reactions: reactions.remove(&raw.guid).unwrap_or_default(),
         sender,
         reply_to_guid: raw.thread_originator_guid,
+        service: raw.service,
         text: raw.text,
         guid: raw.guid,
     })

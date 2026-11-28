@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Chat, Message, Page } from "./schema";
+import { Chat, Contacts, Message, Page } from "./schema";
 
 const BASE = "/api";
 
@@ -26,6 +26,10 @@ async function get<T>(
   }
 
   return schema.parse(await res.json());
+}
+
+export async function getContacts(): Promise<Contacts> {
+  return get("/contacts", Contacts);
 }
 
 export async function getChats(limit?: number): Promise<Chat[]> {

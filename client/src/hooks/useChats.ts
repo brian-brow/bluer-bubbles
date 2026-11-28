@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Chat } from "../lib/schema";
+import { chatTitle } from "../lib/format";
+import { Chat, Contacts } from "../lib/schema";
 import { getChats } from "../lib/api";
 import Fuse from "fuse.js";
 
-export function useChats(search: string) {
+export function useChats(search: string, contacts: Contacts) {
   const [chats, setChats] = useState<Chat[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -16,12 +17,12 @@ export function useChats(search: string) {
 
   const filtered =
     search.trim() !== ""
-      ? new Fuse(chats, {
-          keys: ["displayName", "participants"],
-          threshold: 0.3,
-        })
+      ? new Fuse(
+          chats.map((chat) => ({ chat, title: chatTitle(chat, contacts) })),
+          { keys: ["title", "chat.participants"], threshold: 0.3 },
+        )
           .search(search)
-          .map((r) => r.item)
+          .map((r) => r.item.chat)
       : chats;
 
   return { chats: filtered, loading };

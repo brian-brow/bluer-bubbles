@@ -1,1 +1,119 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-message-imessage: var(--message-imessage);
+  --color-message-imessage-foreground: var(--message-imessage-foreground);
+  --color-message-sms: var(--message-sms);
+  --color-message-sms-foreground: var(--message-sms-foreground);
+  --color-message-rcs: var(--message-rcs);
+  --color-message-rcs-foreground: var(--message-rcs-foreground);
+  --color-message-incoming: var(--message-incoming);
+  --color-message-incoming-foreground: var(--message-incoming-foreground);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+
+  --text-app-screen-title: 1.125rem;
+  --text-app-screen-title--line-height: 1.5rem;
+  --text-app-header-title: 1.0625rem;
+  --text-app-header-title--line-height: 1.4375rem;
+  --text-app-header-meta: 0.75rem;
+  --text-app-header-meta--line-height: 1rem;
+  --text-app-sidebar-title: 0.9375rem;
+  --text-app-sidebar-title--line-height: 1.25rem;
+  --text-app-sidebar-preview: 0.8125rem;
+  --text-app-sidebar-preview--line-height: 1.25rem;
+  --text-app-supporting: 0.875rem;
+  --text-app-supporting--line-height: 1.25rem;
+  --text-app-message: 0.9375rem;
+  --text-app-message--line-height: 1.5rem;
+  --text-app-meta: 0.6875rem;
+  --text-app-meta--line-height: 1rem;
+  --text-app-day-divider: 0.625rem;
+  --text-app-day-divider--line-height: 0.875rem;
+}
+
+:where(:root) {
+  --radius: 0.625rem;
+
+  --background: oklch(0.19 0.01 248);
+  --foreground: oklch(0.97 0.003 248);
+  --card: oklch(0.225 0.011 248);
+  --card-foreground: oklch(0.97 0.003 248);
+  --popover: oklch(0.225 0.011 248);
+  --popover-foreground: oklch(0.97 0.003 248);
+  --primary: #0a84ff;
+  --primary-foreground: #ffffff;
+  --secondary: oklch(0.27 0.012 248);
+  --secondary-foreground: oklch(0.97 0.003 248);
+  --muted: oklch(0.25 0.011 248);
+  --muted-foreground: oklch(0.7 0.012 248);
+  --accent: oklch(0.27 0.012 248);
+  --accent-foreground: oklch(0.97 0.003 248);
+  --destructive: oklch(0.65 0.2 25);
+  --border: oklch(0.3 0.012 248);
+  --input: oklch(0.3 0.012 248);
+  --ring: #0a84ff;
+  --sidebar: oklch(0.21 0.01 248);
+  --sidebar-foreground: oklch(0.97 0.003 248);
+  --sidebar-accent: oklch(0.27 0.012 248);
+  --sidebar-border: oklch(0.3 0.012 248);
+  --message-imessage: #0a84ff;
+  --message-imessage-foreground: #ffffff;
+  --message-sms: #34c759;
+  --message-sms-foreground: #ffffff;
+  --message-rcs: #3aa0c8;
+  --message-rcs-foreground: #ffffff;
+  --message-incoming: oklch(0.3 0.012 248);
+  --message-incoming-foreground: oklch(0.97 0.003 248);
+  --selection-background: #1f4a7a;
+  --selection-foreground: #ffffff;
+
+  --text: var(--foreground);
+  --text-muted: var(--muted-foreground);
+  --outline-variant: var(--border);
+  --surface-variant: var(--muted);
+  --surface-bright: var(--message-incoming);
+  --surface-container: var(--sidebar);
+  --on-primary: var(--primary-foreground);
+  --on-secondary: var(--secondary-foreground);
+  --urgent: var(--destructive);
+}
+
+body {
+  @apply bg-background font-sans text-foreground antialiased;
+}
+
+::selection {
+  background: var(--selection-background);
+  color: var(--selection-foreground);
+}
