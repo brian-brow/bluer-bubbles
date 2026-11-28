@@ -37,6 +37,37 @@ function sentStyle(service: string | null): string {
   );
 }
 
+type ReactionGroup = {
+  glyph: string;
+  count: number;
+  mine: boolean;
+  names: string[];
+};
+
+function groupReactions(reactions: Reaction[], contacts: Contacts): ReactionGroup[] {
+  const groups = new Map<string, ReactionGroup>();
+
+  for (const reaction of reactions) {
+    const glyph =
+      reaction.kind === "emoji" && reaction.emoji
+        ? reaction.emoji
+        : REACTION_GLYPHS[reaction.kind];
+    const name = reaction.isFromMe
+      ? "You"
+      : reaction.sender
+        ? contactName(contacts, reaction.sender)
+        : "Someone";
+
+    const group = groups.get(glyph) ?? { glyph, count: 0, mine: false, names: [] };
+    group.count += 1;
+    group.mine ||= reaction.isFromMe;
+    group.names.push(name);
+    groups.set(glyph, group);
+  }
+
+  return Array.from(groups.values());
+}
+
 function bodyText(message: Message): string | null {
   if (message.isUnsent) return null;
   const text = message.text?.split(ATTACHMENT_PLACEHOLDER).join("").trim();
@@ -50,6 +81,7 @@ export function MessageBubble({
 }: MessageBubbleProps) {
   const fromMe = message.isFromMe;
   const text = bodyText(message);
+  const reactions = groupReactions(message.reactions, contacts);
 
   return (
     <div className={cn("flex flex-col gap-1", fromMe ? "items-end" : "items-start")}>
@@ -83,24 +115,28 @@ export function MessageBubble({
         )}
       </div>
 
-      {(message.reactions.length > 0 || message.isEdited || message.error) && (
-        <div className="flex items-center gap-1.5 px-2 text-app-meta text-muted-foreground">
-          {message.reactions.map((reaction, i) => (
+      {reactions.length > 0 && (
+        <div className={cn("-mt-2.5 flex flex-wrap gap-1 px-2", fromMe ? "justify-end" : "justify-start")}>
+          {reactions.map((group) => (
             <span
-              key={i}
-              title={
-                reaction.isFromMe
-                  ? "You"
-                  : reaction.sender
-                    ? contactName(contacts, reaction.sender)
-                    : undefined
-              }
+              key={group.glyph}
+              title={group.names.join(", ")}
+              className={cn(
+                "flex h-6 items-center gap-1 rounded-full border px-1.5 text-app-meta shadow-sm",
+                group.mine
+                  ? "border-message-imessage/50 bg-message-imessage/15 text-foreground"
+                  : "border-border/70 bg-background text-muted-foreground",
+              )}
             >
-              {reaction.kind === "emoji" && reaction.emoji
-                ? reaction.emoji
-                : REACTION_GLYPHS[reaction.kind]}
+              <span className="text-[0.8rem] leading-none">{group.glyph}</span>
+              {group.count > 1 && <span className="font-medium tabular-nums">{group.count}</span>}
             </span>
           ))}
+        </div>
+      )}
+
+      {(message.isEdited || message.error) && (
+        <div className="flex items-center gap-1.5 px-2 text-app-meta text-muted-foreground">
           {message.isEdited && <span>Edited</span>}
           {message.error && (
             <span className="font-medium text-destructive">Not delivered</span>
