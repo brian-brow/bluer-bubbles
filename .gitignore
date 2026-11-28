@@ -24,6 +24,8 @@ client/src-tauri/gen/schemas/
 # Server
 server/.build/
 server/.swiftpm/
+server-rs/target/
+server-rs/dev/
 
 # OS and editors
 .DS_Store

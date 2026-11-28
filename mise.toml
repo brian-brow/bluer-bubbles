@@ -1,0 +1,23 @@
+monorepo_root = true
+
+[monorepo]
+config_roots = ["client", "server", "server-rs"]
+
+[settings]
+experimental = true
+lockfile = true
+
+[tools]
+osv-scanner = "2.7.0"
+
+[tasks.audit]
+run = "osv-scanner scan source -r ."
+
+[tasks."mac:deploy"]
+run = "ssh $MAC_HOST \"cd $MAC_REPO && git pull --ff-only && server/install.sh\""
+
+[tasks."mac:logs"]
+run = "ssh $MAC_HOST tail -f '~/Library/Logs/bluer-bubbles-mac.log' '~/Library/Logs/bluer-bubbles-mac.error.log'"
+
+[tasks."mac:schema"]
+run = "mkdir -p schema && ssh $MAC_HOST 'echo \"-- chat.db, macOS $(sw_vers -productVersion), $(date +%F)\"; sqlite3 -readonly ~/Library/Messages/chat.db .schema' > schema/chat-db.sql"

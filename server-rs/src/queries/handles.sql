@@ -1,0 +1,2 @@
+SELECT ROWID, id
+FROM handle
