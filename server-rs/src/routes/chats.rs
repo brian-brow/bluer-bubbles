@@ -5,7 +5,9 @@ use axum::{
 };
 
 use crate::{
-    AppState, db, models::{Chat, ChatsQuery, Message, MessagesQuery, Page, SendMessage}, send,
+    AppState, db,
+    models::{Chat, ChatsQuery, Message, MessagesQuery, Page, SendMessage},
+    send,
 };
 
 pub async fn chats(

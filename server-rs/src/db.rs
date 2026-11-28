@@ -1,7 +1,10 @@
 use std::{collections::HashMap, path::Path};
 
 use imessage_database::{
-    error::table::TableError, message_types::variants::{Tapback, TapbackAction, Variant}, rusqlite::{Connection, OptionalExtension, named_params}, tables::{messages::Message as RawMessage, table::get_connection},
+    error::table::TableError,
+    message_types::variants::{Tapback, TapbackAction, Variant},
+    rusqlite::{Connection, OptionalExtension, named_params},
+    tables::{messages::Message as RawMessage, table::get_connection},
 };
 
 use crate::models::{self, ReactionKind};
@@ -23,6 +26,31 @@ impl Cursor {
     pub fn encode(&self) -> String {
         format!("{}:{}", self.date, self.id)
     }
+}
+
+pub struct ContactRow {
+    pub first: Option<String>,
+    pub last: Option<String>,
+    #[allow(dead_code)]
+    pub org: Option<String>,
+    pub value: String,
+    pub kind: String,
+}
+
+pub fn contact_rows(conn: &Connection) -> Result<Vec<ContactRow>, TableError> {
+    let mut stmt = conn.prepare(include_str!("queries/contacts.sql"))?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok(ContactRow {
+                first: row.get(0)?,
+                last: row.get(1)?,
+                org: row.get(2)?,
+                value: row.get(3)?,
+                kind: row.get(4)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(rows)
 }
 
 pub fn open(db_path: &Path) -> Result<Connection, TableError> {
@@ -65,7 +93,13 @@ fn to_model(
 }
 
 pub fn chat_guid(conn: &Connection, chat_id: i64) -> Result<Option<String>, TableError> {
-    Ok(conn.query_row(include_str!("queries/chat_guid.sql"), named_params! { ":chat_id": chat_id }, |row| row.get(0)).optional()?)
+    Ok(conn
+        .query_row(
+            include_str!("queries/chat_guid.sql"),
+            named_params! { ":chat_id": chat_id },
+            |row| row.get(0),
+        )
+        .optional()?)
 }
 
 pub fn chats(conn: &Connection, limit: u32) -> Result<Vec<models::Chat>, TableError> {
