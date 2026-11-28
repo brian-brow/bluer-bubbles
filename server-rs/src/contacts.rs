@@ -1,10 +1,9 @@
 use std::{
-    collections::HashMap, path::{Path, PathBuf}, sync::Arc,
+    collections::HashMap,
+    path::{Path, PathBuf},
 };
 
-use axum::{Json, extract::State};
-
-use crate::{AppState, db};
+use crate::db;
 
 fn find_sources(dir: &Path) -> Vec<PathBuf> {
     let mut paths = Vec::new();
