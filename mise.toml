@@ -14,7 +14,7 @@ osv-scanner = "2.7.0"
 run = "osv-scanner scan source -r ."
 
 [tasks."mac:deploy"]
-run = "ssh $MAC_HOST \"cd $MAC_REPO && git pull --ff-only && ~/.local/bin/mise exec -- server/install.sh\""
+run = "ssh $MAC_HOST \"cd $MAC_REPO && git pull --ff-only && cd server && ~/.local/bin/mise exec -- ./install.sh\""
 
 [tasks."mac:logs"]
 run = "ssh $MAC_HOST tail -f '~/Library/Logs/bluer-bubbles-server.log' '~/Library/Logs/bluer-bubbles-server.error.log'"
