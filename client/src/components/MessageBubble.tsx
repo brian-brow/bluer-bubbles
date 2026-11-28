@@ -2,6 +2,7 @@ import { Paperclip } from "lucide-react";
 import { contactName } from "../lib/format";
 import { Contacts, Message, Reaction } from "../lib/schema";
 import { cn } from "../lib/utils";
+import { LinkifiedText } from "./LinkifiedText";
 
 const REACTION_GLYPHS: Record<Reaction["kind"], string> = {
   loved: "❤️",
@@ -110,7 +111,7 @@ export function MessageBubble({
                 Attachment
               </span>
             )}
-            {text}
+            {text && <LinkifiedText text={text} />}
           </>
         )}
       </div>
